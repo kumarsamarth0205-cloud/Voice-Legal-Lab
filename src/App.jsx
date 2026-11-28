@@ -16,6 +16,8 @@ import AuthModal, {
   clearSavedSession,
 } from './components/AuthModal';
 import CaseHistory from './components/CaseHistory';
+import LegalNavigatorCard from './components/LegalNavigatorCard';
+import { mapCategoryToDomainId } from './data/legalKnowledgeBase';
 
 const CASES_KEY_PREFIX = 'vlh_cases_';
 
@@ -117,6 +119,11 @@ export default function App() {
   const detectedCategory = useMemo(
     () => detectCaseCategory(transcript),
     [transcript]
+  );
+
+  const activeDomainId = useMemo(
+    () => mapCategoryToDomainId(detectedCategory, transcript),
+    [detectedCategory, transcript]
   );
 
   const followUpQuestions = useMemo(
@@ -312,6 +319,24 @@ export default function App() {
             onDeleteCase={handleDeleteCase}
           />
         )}
+
+        <LegalNavigatorCard
+          language={language}
+          activeDomainId={activeDomainId}
+          onSelectExample={(domain) => {
+            const langKey =
+              language === 'en'
+                ? 'en'
+                : language === 'hinglish'
+                  ? 'hinglish'
+                  : 'hi';
+            setTranscript(
+              `${domain.title[langKey]}: ${domain.procedure[langKey][0]}`
+            );
+            setAnalysis(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
       </main>
 
       <footer className="no-print border-t border-slate-200 bg-white px-4 py-5">
