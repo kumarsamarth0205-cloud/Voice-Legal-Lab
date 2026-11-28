@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Scale,
   FileText,
@@ -14,6 +14,7 @@ import {
   BookmarkCheck,
   CheckSquare,
 } from 'lucide-react';
+import { synthesizeWithPollyOrNull } from '../services/awsAiService';
 
 export default function LegalOutput({
   t,
@@ -26,9 +27,14 @@ export default function LegalOutput({
 }) {
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const pollyAudioRef = useRef(null);
 
   useEffect(() => {
     return () => {
+      if (pollyAudioRef.current) {
+        pollyAudioRef.current.pause();
+        pollyAudioRef.current = null;
+      }
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
@@ -63,26 +69,56 @@ export default function LegalOutput({
     window.print();
   };
 
-  const handleToggleSpeech = () => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+  const handleToggleSpeech = async () => {
     if (isSpeaking) {
-      window.speechSynthesis.cancel();
+      if (pollyAudioRef.current) {
+        pollyAudioRef.current.pause();
+        pollyAudioRef.current = null;
+      }
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+      setIsSpeaking(false);
+      return;
+    }
+
+    const rightsSummary = analysis.rights
+      .map((r, i) => `${i + 1}. ${r.law}. ${r.detail}`)
+      .join(' ');
+    const fullSpeechText = `${analysis.categoryLabel}. ${analysis.risk.summary} ${rightsSummary}`;
+
+    setIsSpeaking(true);
+    const langCode = speechLang?.startsWith('en') ? 'en' : 'hi';
+    const pollyUrl = await synthesizeWithPollyOrNull(fullSpeechText, langCode);
+
+    if (pollyUrl) {
+      const audio = new Audio(pollyUrl);
+      pollyAudioRef.current = audio;
+      audio.onended = () => {
+        URL.revokeObjectURL(pollyUrl);
+        pollyAudioRef.current = null;
+        setIsSpeaking(false);
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(pollyUrl);
+        pollyAudioRef.current = null;
+        setIsSpeaking(false);
+      };
+      audio.play().catch(() => setIsSpeaking(false));
+      return;
+    }
+
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
       setIsSpeaking(false);
       return;
     }
 
     window.speechSynthesis.cancel();
-    const rightsSummary = analysis.rights
-      .map((r, i) => `${i + 1}. ${r.law}. ${r.detail}`)
-      .join(' ');
-    const utterance = new SpeechSynthesisUtterance(
-      `${analysis.categoryLabel}. ${analysis.risk.summary} ${rightsSummary}`
-    );
+    const utterance = new SpeechSynthesisUtterance(fullSpeechText);
     utterance.lang = speechLang || 'hi-IN';
     utterance.rate = 0.95;
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
     window.speechSynthesis.speak(utterance);
   };
 

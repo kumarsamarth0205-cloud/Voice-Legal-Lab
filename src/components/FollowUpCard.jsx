@@ -87,6 +87,9 @@ export default function FollowUpCard({
             {t.followUpTitle}
           </h3>
           <p className="mt-0.5 text-sm text-slate-600">{t.followUpSubtitle}</p>
+          <p className="mt-0.5 text-xs font-medium text-emerald-700">
+            {t.wisprHint}
+          </p>
         </div>
       </div>
 
@@ -105,6 +108,9 @@ export default function FollowUpCard({
                 <input
                   id={`followup-${q.id}`}
                   type="text"
+                  inputMode="text"
+                  spellCheck={true}
+                  autoComplete="on"
                   value={answers[q.id] || ''}
                   onChange={(e) => onChangeAnswer(q.id, e.target.value)}
                   placeholder={q.placeholder}

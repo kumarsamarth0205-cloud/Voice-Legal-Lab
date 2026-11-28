@@ -6,6 +6,7 @@ import {
   getFollowUpQuestions,
   generateLegalAnalysis,
 } from './utils/legalEngine';
+import { analyzeWithBedrockOrFallback } from './services/awsAiService';
 import { useSpeechRecognition } from './hooks/useSpeechRecognition';
 import Header from './components/Header';
 import VoiceIntake from './components/VoiceIntake';
@@ -27,6 +28,7 @@ export default function App() {
   const [answers, setAnswers] = useState({});
   const [selectedEvidence, setSelectedEvidence] = useState([]);
   const [analysis, setAnalysis] = useState(null);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [showEmptyWarning, setShowEmptyWarning] = useState(false);
 
   const [user, setUser] = useState(() => getSavedSession());
@@ -135,26 +137,31 @@ export default function App() {
     setAnswers((prev) => ({ ...prev, [fieldId]: value }));
   };
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!transcript.trim()) {
       setShowEmptyWarning(true);
       return;
     }
     setShowEmptyWarning(false);
     setIsCurrentSaved(false);
-    const result = generateLegalAnalysis(
-      transcript,
-      answers,
-      language,
-      user,
-      selectedEvidence
-    );
-    setAnalysis(result);
-    setTimeout(() => {
-      document
-        .getElementById('legal-output-section')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
+    setIsGenerating(true);
+    try {
+      const result = await analyzeWithBedrockOrFallback({
+        transcript,
+        answers,
+        language,
+        user,
+        selectedEvidence,
+      });
+      setAnalysis(result);
+      setTimeout(() => {
+        document
+          .getElementById('legal-output-section')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleToggleEvidence = (item) => {
@@ -294,10 +301,11 @@ export default function App() {
           )}
           <button
             type="button"
+            disabled={isGenerating}
             onClick={handleGenerate}
-            className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#059669] px-6 py-4 text-lg font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.99] cursor-pointer"
+            className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#059669] px-6 py-4 text-lg font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           >
-            <span>{t.generateBtn}</span>
+            <span>{isGenerating ? 'Analyzing Legal Rights...' : t.generateBtn}</span>
             <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
           </button>
         </div>

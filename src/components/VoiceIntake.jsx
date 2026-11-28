@@ -131,12 +131,19 @@ export default function VoiceIntake({
         </div>
         <textarea
           id="complaint-transcript"
+          autoFocus
+          inputMode="text"
+          spellCheck={true}
+          autoComplete="on"
           rows={4}
           value={transcript}
           onChange={(e) => onChangeTranscript(e.target.value)}
           placeholder={t.transcriptPlaceholder}
           className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 p-3.5 text-base text-slate-900 placeholder-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
         />
+        <p className="mt-1.5 text-xs font-medium text-slate-500">
+          {t.wisprHint}
+        </p>
       </div>
 
       <div className="mt-5">
