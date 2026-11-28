@@ -1,76 +1,25 @@
-/**
- * Client-side legal intake analyzer for Indian citizens.
- * Classifies spoken/written issues into Cyber Fraud, Police Inaction / Refusal to File FIR,
- * or Consumer Dispute, and generates localized legal rights + ready-to-submit complaint drafts.
- */
+import { sanitizeInput } from './security';
 
 export function detectCaseCategory(text = '') {
   const lower = text.toLowerCase();
 
   const policeKeywords = [
-    'fir',
-    'police',
-    'thana',
-    'थाना',
-    'पुलिस',
-    'रिपोर्ट',
-    'मना',
-    'refus',
-    'daroga',
-    'दरोगा',
-    'sho',
-    'inaction',
-    'nahi likh',
-    'नहीं लिख',
-    'लिखवाने',
+    'fir', 'police', 'thana', 'थाना', 'पुलिस', 'रिपोर्ट', 'मना', 'refus',
+    'daroga', 'दरोगा', 'sho', 'inaction', 'nahi likh', 'नहीं लिख', 'लिखवाने',
+    'पोलीस', 'कாவல்', 'পুলিশ',
   ];
 
   const consumerKeywords = [
-    'product',
-    'defective',
-    'refund',
-    'warranty',
-    'shopkeeper',
-    'shop',
-    'dukandar',
-    'दुकान',
-    'सामान',
-    'खराब',
-    'रिफंड',
-    'वापस',
-    'बिल',
-    'bill',
-    'broken',
-    'screen',
-    'smartphone',
-    'phone liya',
-    'consumer',
-    'replace',
-    'exchange',
-    'गारंटी',
+    'product', 'defective', 'refund', 'warranty', 'shopkeeper', 'shop',
+    'dukandar', 'दुकान', 'सामान', 'खराब', 'रिफंड', 'वापस', 'बिल', 'bill',
+    'broken', 'screen', 'smartphone', 'phone liya', 'consumer', 'replace',
+    'exchange', 'गारंटी', 'वस्तू', 'பொருள்', 'পণ্য',
   ];
 
   const cyberKeywords = [
-    'upi',
-    'fraud',
-    'scam',
-    'gpay',
-    'phonepe',
-    'paytm',
-    'otp',
-    'qr',
-    'bank',
-    'debited',
-    'kat gaye',
-    'कट गए',
-    'फ्रॉड',
-    'ठगी',
-    'धोखाधड़ी',
-    'लिंक',
-    'link',
-    'cyber',
-    'साइबर',
-    'खाते से',
+    'upi', 'fraud', 'scam', 'gpay', 'phonepe', 'paytm', 'otp', 'qr', 'bank',
+    'debited', 'kat gaye', 'कट गए', 'फ्रॉड', 'ठगी', 'धोखाधड़ी', 'लिंक',
+    'link', 'cyber', 'साइबर', 'खाते से', 'फसवणूक', 'மோசடி', 'প্রতারণা',
   ];
 
   const hasPolice = policeKeywords.some((kw) => lower.includes(kw));
@@ -84,19 +33,26 @@ export function detectCaseCategory(text = '') {
   return 'upi_fraud';
 }
 
+function normalizeEngineLang(lang) {
+  if (lang === 'en') return 'en';
+  if (lang === 'hinglish') return 'hinglish';
+  return 'hi';
+}
+
 export function getFollowUpQuestions(category, lang) {
+  const eLang = normalizeEngineLang(lang);
   const questionsByLang = {
     hi: {
       common: [
         {
           id: 'dateTime',
           label: 'घटना की तारीख और समय क्या था?',
-          placeholder: 'जैसे: 27 नवंबर, शाम 6:30 बजे',
+          placeholder: 'जैसे: 28 नवंबर, शाम 6:30 बजे',
         },
         {
           id: 'stationCity',
           label: 'नजदीकी पुलिस स्टेशन (थाना) और शहर का नाम?',
-          placeholder: 'जैसे: कोतवाली थाना, जयपुर',
+          placeholder: 'जैसे: कोतवाली थाना, पटना / जयपुर',
         },
       ],
       upi_fraud: [
@@ -141,7 +97,7 @@ export function getFollowUpQuestions(category, lang) {
         {
           id: 'dateTime',
           label: 'Date and approximate time of the incident?',
-          placeholder: 'e.g., 27 Nov 2026, around 6:30 PM',
+          placeholder: 'e.g., 28 Nov 2026, around 6:30 PM',
         },
         {
           id: 'stationCity',
@@ -191,7 +147,7 @@ export function getFollowUpQuestions(category, lang) {
         {
           id: 'dateTime',
           label: 'Ghatna ki tarikh (date) aur time kya tha?',
-          placeholder: 'Jaise: 27 Nov, shaam 6:30 baje',
+          placeholder: 'Jaise: 28 Nov, shaam 6:30 baje',
         },
         {
           id: 'stationCity',
@@ -238,21 +194,214 @@ export function getFollowUpQuestions(category, lang) {
     },
   };
 
-  const set = questionsByLang[lang] || questionsByLang.en;
+  const set = questionsByLang[eLang] || questionsByLang.en;
   return [...set.common, ...(set[category] || set.upi_fraud)];
 }
 
-export function generateLegalAnalysis(text, answers, lang) {
+export function getEvidenceChecklist(category, lang) {
+  const eLang = normalizeEngineLang(lang);
+  const lists = {
+    hi: {
+      upi_fraud: [
+        'UPI पेमेंट / ट्रांज़ैक्शन का स्क्रीनशॉट',
+        'बैंक से आया पैसा कटने का SMS',
+        'ठग का मोबाइल नंबर / कॉल रिकॉर्डिंग',
+        'बैंक स्टेटमेंट की कॉपी',
+      ],
+      police_refusal: [
+        'थाने जाने की तारीख व समय का विवरण',
+        'असली अपराध (UPI फ्रॉड आदि) का सबूत',
+        '1930 / cybercrime.gov.in की पावती',
+        'लिखित शिकायत की दो प्रतियाँ',
+      ],
+      consumer_dispute: [
+        'पक्का GST बिल / इनवॉइस की कॉपी',
+        'खराब सामान की फोटो / वीडियो',
+        'दुकानदार से WhatsApp चैट या कॉल रिकॉर्ड',
+        'वारंटी / गारंटी कार्ड',
+      ],
+    },
+    en: {
+      upi_fraud: [
+        'UPI Payment / Transaction Screenshot (with UTR)',
+        'Bank Debit Alert SMS Screenshot',
+        'Fraudster Phone Number / Call Log',
+        'Bank Account Statement Copy',
+      ],
+      police_refusal: [
+        'Timestamp & Details of Police Station Visit',
+        'Primary Offence Proof (UPI / Bank Statement)',
+        '1930 / cybercrime.gov.in Acknowledgement',
+        'Signed Written Complaint Copy',
+      ],
+      consumer_dispute: [
+        'Original Tax / GST Invoice Copy',
+        'Photos / Video of Defective Product',
+        'WhatsApp Chat / Refusal Proof from Seller',
+        'Warranty / Guarantee Card',
+      ],
+    },
+    hinglish: {
+      upi_fraud: [
+        'UPI Transaction Screenshot (UTR number ke saath)',
+        'Bank SMS (Paise katne ka message)',
+        'Fraudster ka Phone Number / Call Recording',
+        'Bank Statement ki Copy',
+      ],
+      police_refusal: [
+        'Thane jaane ki Date aur Time ka record',
+        'Asli fraud ka proof (UPI / Bank SMS)',
+        '1930 / cybercrime.gov.in complaint number',
+        'Written complaint ki signed copy',
+      ],
+      consumer_dispute: [
+        'Pakka GST Bill / Invoice ki copy',
+        'Kharab product ki Photo / Video',
+        'Dukandar se WhatsApp chat ya call record',
+        'Warranty / Guarantee Card',
+      ],
+    },
+  };
+  return (lists[eLang] || lists.en)[category] || lists.en.upi_fraud;
+}
+
+export function computeRiskAssessment(category, lang) {
+  const eLang = normalizeEngineLang(lang);
+  const assessments = {
+    hi: {
+      upi_fraud: {
+        score: 94,
+        level: 'CRITICAL — गोल्डन आवर अलर्ट',
+        badgeColor: 'bg-red-600 text-white',
+        summary: 'पैसे कटने के पहले 1–2 घंटे सबसे अहम हैं। तुरंत 1930 पर कॉल करने से रकम फ्रीज़ हो सकती है।',
+        timeline: [
+          'अभी (0–15 मिनट): 1930 पर कॉल करें और बैंक कस्टमर केयर से खाता/UPI ब्लॉक कराएँ।',
+          'आज: cybercrime.gov.in पर स्क्रीनशॉट के साथ ऑनलाइन रिपोर्ट दर्ज करें।',
+          '3 दिन के भीतर: अपने बैंक ब्रांच में लिखित विवाद पत्र (Dispute Form) जमा करें।',
+        ],
+      },
+      police_refusal: {
+        score: 88,
+        level: 'HIGH — तत्काल SP/DCP एस्केलेशन',
+        badgeColor: 'bg-orange-600 text-white',
+        summary: 'BNSS धारा 173 के तहत पुलिस Zero FIR से मना नहीं कर सकती। तुरंत SP/DCP को भेजें।',
+        timeline: [
+          'अभी: नीचे दिया गया शिकायत पत्र कॉपी या प्रिंट करें।',
+          'आज: थाने के SHO को लिखित में दें और रिसीविंग स्टैम्प लें (या 1930 पर कॉल करें)।',
+          'यदि मना करें: यही पत्र रजिस्टर्ड डाक से जिला SP / DCP को BNSS 173(4) के तहत भेजें।',
+        ],
+      },
+      consumer_dispute: {
+        score: 72,
+        level: 'MODERATE-HIGH — उपभोक्ता अधिकार',
+        badgeColor: 'bg-amber-600 text-white',
+        summary: 'पक्के बिल के साथ आप 100% रिफंड या बदलाव के हकदार हैं।',
+        timeline: [
+          'आज: 1915 (राष्ट्रीय उपभोक्ता हेल्पलाइन) पर कॉल करें।',
+          '48 घंटे में: दुकानदार को नीचे दिया गया नोटिस WhatsApp/लिखित में भेजें।',
+          '7 दिन में समाधान न होने पर: edaakhil.nic.in पर ऑनलाइन केस दर्ज करें।',
+        ],
+      },
+    },
+    en: {
+      upi_fraud: {
+        score: 94,
+        level: 'CRITICAL — Golden Hour Alert',
+        badgeColor: 'bg-red-600 text-white',
+        summary: 'The first 1–2 hours are critical to freeze stolen funds in the scammer’s account.',
+        timeline: [
+          'Next 15 mins: Dial 1930 immediately & alert your bank to lock UPI.',
+          'Today: Upload UTR & screenshots at cybercrime.gov.in.',
+          'Within 3 working days: Submit written dispute at your bank branch (RBI Zero Liability).',
+        ],
+      },
+      police_refusal: {
+        score: 88,
+        level: 'HIGH — Escalate Under BNSS 173(4)',
+        badgeColor: 'bg-orange-600 text-white',
+        summary: 'Police cannot refuse Zero FIR on jurisdiction grounds under BNSS Section 173.',
+        timeline: [
+          'Now: Print or copy the formal Zero FIR letter below.',
+          'Today: Submit to SHO & ask for a stamped acknowledgement (also dial 1930 if cyber fraud).',
+          'If still refused: Send directly to SP / DCP via Registered Post under BNSS 173(4).',
+        ],
+      },
+      consumer_dispute: {
+        score: 72,
+        level: 'MODERATE-HIGH — Strong Refund Claim',
+        badgeColor: 'bg-amber-600 text-white',
+        summary: 'With a valid bill, Consumer Protection Act 2019 strongly protects your refund right.',
+        timeline: [
+          'Today: Call National Consumer Helpline 1915.',
+          'Within 48 hours: Share the formal notice below with the seller on WhatsApp/written.',
+          'If unresolved in 7 days: File online at consumerhelpline.gov.in / e-Jagriti.',
+        ],
+      },
+    },
+    hinglish: {
+      upi_fraud: {
+        score: 94,
+        level: 'CRITICAL — Golden Hour Alert',
+        badgeColor: 'bg-red-600 text-white',
+        summary: 'Fraud ke pehle 1–2 ghante sabse zaroori hain. Turant 1930 par call karne se paise freeze ho sakte hain.',
+        timeline: [
+          'Abhi (0–15 min): 1930 par call karein aur apne bank ko inform karein.',
+          'Aaj: cybercrime.gov.in par screenshot ke saath complaint upload karein.',
+          '3 din ke andar: Bank branch mein written dispute letter jama karein.',
+        ],
+      },
+      police_refusal: {
+        score: 88,
+        level: 'HIGH — SP/DCP Escalation Zaroori',
+        badgeColor: 'bg-orange-600 text-white',
+        summary: 'BNSS Section 173 ke तहत police Zero FIR likhne se mana nahi kar sakti.',
+        timeline: [
+          'Abhi: Niche diya gaya formal letter print ya copy karein.',
+          'Aaj: SHO ko dein aur receiving stamp lein (cyber case mein 1930 par bhi call karein).',
+          'Agar phir bhi mana karein: Registered Post se SP/DCP ko bhejein (BNSS 173(4)).',
+        ],
+      },
+      consumer_dispute: {
+        score: 72,
+        level: 'MODERATE-HIGH — Consumer Protection',
+        badgeColor: 'bg-amber-600 text-white',
+        summary: 'Pakke bill ke saath aapko refund ya replacement milne ka poora kanooni haq hai.',
+        timeline: [
+          'Aaj: 1915 (Consumer Helpline) par call karein.',
+          '48 ghante mein: Dukandar ko yeh formal notice WhatsApp par bhejein.',
+          '7 din mein hal na ho toh: consumerhelpline.gov.in par online complaint karein.',
+        ],
+      },
+    },
+  };
+
+  return (assessments[eLang] || assessments.en)[category];
+}
+
+export function generateLegalAnalysis(
+  rawText,
+  answers,
+  lang,
+  user = null,
+  selectedEvidence = []
+) {
+  const text = sanitizeInput(rawText);
   const category = detectCaseCategory(text);
-  const dateTime = answers.dateTime?.trim() || '[Date & Time of Incident]';
-  const stationCity = answers.stationCity?.trim() || '[Police Station & City Name]';
-  const amount = answers.amount?.trim() || '[Amount / Product Details]';
-  const reference = answers.reference?.trim() || '[Transaction ID / Shop / Officer Details]';
+  const eLang = normalizeEngineLang(lang);
+
+  const dateTime = sanitizeInput(answers.dateTime) || '[Date & Time of Incident]';
+  const stationCity = sanitizeInput(answers.stationCity) || '[Police Station & City Name]';
+  const amount = sanitizeInput(answers.amount) || '[Amount / Product Details]';
+  const reference = sanitizeInput(answers.reference) || '[Transaction ID / Shop / Officer Details]';
   const todayStr = new Date().toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
+
+  const applicantName = user?.name ? sanitizeInput(user.name) : '[आपका पूरा नाम / Your Name]';
+  const applicantPhone = user?.phone ? sanitizeInput(user.phone) : '[मोबाइल नंबर / Phone]';
+  const applicantEmail = user?.email ? sanitizeInput(user.email) : '';
 
   const categories = {
     hi: {
@@ -317,7 +466,7 @@ export function generateLegalAnalysis(text, answers, lang) {
         {
           law: 'राष्ट्रीय उपभोक्ता हेल्पलाइन 1915 (NCH / e-Jagriti पोर्टल)',
           detail:
-            'आप टोल-फ्री नंबर 1915 पर कॉल करके या edaakhil.nic.in / consumerhelpline.gov.in पर घर बैठे बिना वकील के शिकायत दर्ज कर सकते हैं।',
+            'आप टोल-फ्री नंबर 1915 पर कॉल करके या consumerhelpline.gov.in पर घर बैठे बिना वकील के शिकायत दर्ज कर सकते हैं।',
         },
         {
           law: 'BNSS धारा 173 (यदि जानबूझकर धोखाधड़ी हुई हो)',
@@ -436,19 +585,25 @@ export function generateLegalAnalysis(text, answers, lang) {
 
   const draft = buildFormalLetter({
     category,
-    lang,
+    lang: eLang,
     text,
     dateTime,
     stationCity,
     amount,
     reference,
     todayStr,
+    applicantName,
+    applicantPhone,
+    applicantEmail,
+    selectedEvidence,
   });
 
   return {
     category,
-    categoryLabel: (categories[lang] || categories.en)[category],
-    rights: (rightsContent[lang] || rightsContent.en)[category],
+    categoryLabel: (categories[eLang] || categories.en)[category],
+    rights: (rightsContent[eLang] || rightsContent.en)[category],
+    risk: computeRiskAssessment(category, eLang),
+    evidenceOptions: getEvidenceChecklist(category, eLang),
     draft,
   };
 }
@@ -462,7 +617,31 @@ function buildFormalLetter({
   amount,
   reference,
   todayStr,
+  applicantName,
+  applicantPhone,
+  applicantEmail,
+  selectedEvidence,
 }) {
+  const enclosuresBlock =
+    selectedEvidence.length > 0
+      ? `\n${lang === 'hi' ? 'संलग्न सबूत (Enclosures)' : 'Enclosures Attached'}:\n${selectedEvidence
+          .map((item, i) => `${i + 1}. ${item}`)
+          .join('\n')}\n`
+      : '';
+
+  const sigBlock =
+    lang === 'hi'
+      ? `भवदीय,
+नाम: ${applicantName}
+मोबाइल नंबर: ${applicantPhone}${applicantEmail ? `\nईमेल: ${applicantEmail}` : ''}
+पता: [आपका पूरा पता]
+हस्ताक्षर: ___________________`
+      : `Yours faithfully,
+Name: ${applicantName}
+Phone: ${applicantPhone}${applicantEmail ? `\nEmail: ${applicantEmail}` : ''}
+Address: [Your Address]
+Signature: ___________________`;
+
   if (category === 'consumer_dispute') {
     if (lang === 'hi') {
       return `सेवा में,
@@ -482,16 +661,12 @@ function buildFormalLetter({
 - विक्रेता / दुकान का विवरण: ${reference}
 
 2. समस्या का विवरण:
-${text.trim()}
+${text}
 
 3. अनुरोधित कार्रवाई:
 उपभोक्ता संरक्षण अधिनियम, 2019 की धारा 2(9) के तहत, कृपया विक्रेता को खराब उत्पाद को तुरंत बदलने या पूरी राशि (ब्याज सहित) वापस करने तथा मानसिक/आर्थिक परेशानी का उचित मुआवज़ा देने का निर्देश दें।
-
-भवदीय,
-नाम: [आपका पूरा नाम]
-मोबाइल नंबर: [आपका मोबाइल नंबर]
-पता: [आपका पूरा पता]
-हस्ताक्षर: ___________________`;
+${enclosuresBlock}
+${sigBlock}`;
     }
 
     return `To,
@@ -512,16 +687,12 @@ I am writing to file a formal complaint against the seller/service provider for 
 - Seller / Shop Details: ${reference}
 
 2. Statement of Facts:
-${text.trim()}
+${text}
 
 3. Requested Action:
 Under the Consumer Protection Act, 2019 (Section 2(9)), I respectfully request that the seller be directed to immediately provide a full refund or defect-free replacement along with appropriate compensation for harassment and loss.
-
-Yours faithfully,
-Name: [Your Full Name]
-Phone: [Your Mobile Number]
-Address: [Your Address]
-Signature: ___________________`;
+${enclosuresBlock}
+${sigBlock}`;
   }
 
   if (category === 'police_refusal') {
@@ -544,16 +715,12 @@ Signature: ___________________`;
 - संबंधित अधिकारी / ट्रांज़ैक्शन संदर्भ: ${reference}
 
 2. शिकायत का विवरण:
-${text.trim()}
+${text}
 
 3. कानूनी प्रावधान एवं अनुरोधित कार्रवाई:
 भारतीय नागरिक सुरक्षा संहिता (BNSS), 2023 की धारा 173(1) के तहत क्षेत्राधिकार की परवाह किए बिना Zero FIR दर्ज करना अनिवार्य है। कृपया तुरंत मेरी FIR दर्ज कर राष्ट्रीय साइबर हेल्पलाइन (1930) से समन्वय कर फ्रॉड की राशि फ्रीज़ करने की कार्रवाई करें।
-
-भवदीय,
-नाम: [आपका पूरा नाम]
-मोबाइल नंबर: [आपका मोबाइल नंबर]
-पता: [आपका पूरा पता]
-हस्ताक्षर: ___________________`;
+${enclosuresBlock}
+${sigBlock}`;
     }
 
     return `To,
@@ -575,19 +742,14 @@ I respectfully submit this formal complaint regarding a cognizable offence / cyb
 - Reference / Officer / Transaction ID: ${reference}
 
 2. Statement of Incident:
-${text.trim()}
+${text}
 
 3. Requested Action:
 As per BNSS Section 173(1), police cannot refuse FIR registration on jurisdictional grounds and must record a Zero FIR. Kindly register my FIR immediately, provide a free copy of the FIR, and coordinate with National Cyber Crime Helpline 1930 to freeze the fraudulent funds.
-
-Yours faithfully,
-Name: [Your Full Name]
-Phone: [Your Mobile Number]
-Address: [Your Address]
-Signature: ___________________`;
+${enclosuresBlock}
+${sigBlock}`;
   }
 
-  // Default: upi_fraud
   if (lang === 'hi') {
     return `सेवा में,
 थाना प्रभारी (SHO) / साइबर क्राइम सेल
@@ -607,21 +769,17 @@ Signature: ___________________`;
 - नजदीकी थाना व शहर: ${stationCity}
 
 2. घटना का पूरा विवरण:
-${text.trim()}
+${text}
 
 3. अनुरोधित कार्रवाई:
 कृपया BNSS धारा 173 के तहत मेरी शिकायत (Zero FIR / साइबर FIR) तुरंत दर्ज करें, राष्ट्रीय साइबर क्राइम हेल्पलाइन 1930 के माध्यम से संबंधित खाते को फ्रीज़ करें और मेरी राशि वापस दिलाने की आवश्यक कानूनी कार्रवाई करें।
-
-भवदीय,
-नाम: [आपका पूरा नाम]
-मोबाइल नंबर: [आपका मोबाइल नंबर]
-पता: [आपका पूरा पता]
-हस्ताक्षर: ___________________`;
+${enclosuresBlock}
+${sigBlock}`;
   }
 
   return `To,
 The Station House Officer (SHO) / Cyber Crime Cell
-Police Station & City: ${stationCity}
+Police Station: ${stationCity}
 Date: ${todayStr}
 
 Subject: Formal Complaint Regarding Online UPI Fraud — Request for FIR under BNSS Section 173 & Action via Helpline 1930
@@ -637,14 +795,10 @@ I am writing to report an incident of unauthorized online UPI financial fraud an
 - Nearest Police Station & City: ${stationCity}
 
 2. Statement of Incident:
-${text.trim()}
+${text}
 
 3. Requested Action:
 Kindly register my complaint immediately under BNSS Section 173 (including Zero FIR if applicable), coordinate with National Cyber Crime Helpline 1930 to freeze the fraudster's account, and initiate recovery of my hard-earned money.
-
-Yours faithfully,
-Name: [Your Full Name]
-Phone: [Your Mobile Number]
-Address: [Your Address]
-Signature: ___________________`;
+${enclosuresBlock}
+${sigBlock}`;
 }

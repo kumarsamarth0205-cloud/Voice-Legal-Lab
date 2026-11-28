@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Scale,
   FileText,
@@ -8,10 +8,32 @@ import {
   Printer,
   ShieldAlert,
   Tag,
+  Activity,
+  Volume2,
+  Square,
+  BookmarkCheck,
+  CheckSquare,
 } from 'lucide-react';
 
-export default function LegalOutput({ t, analysis }) {
+export default function LegalOutput({
+  t,
+  analysis,
+  speechLang,
+  selectedEvidence,
+  onToggleEvidence,
+  onSaveCase,
+  isSaved,
+}) {
   const [copied, setCopied] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [analysis]);
 
   if (!analysis) return null;
 
@@ -21,7 +43,6 @@ export default function LegalOutput({ t, analysis }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Fallback copy
       const textarea = document.createElement('textarea');
       textarea.value = analysis.draft;
       document.body.appendChild(textarea);
@@ -42,15 +63,78 @@ export default function LegalOutput({ t, analysis }) {
     window.print();
   };
 
+  const handleToggleSpeech = () => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const rightsSummary = analysis.rights
+      .map((r, i) => `${i + 1}. ${r.law}. ${r.detail}`)
+      .join(' ');
+    const utterance = new SpeechSynthesisUtterance(
+      `${analysis.categoryLabel}. ${analysis.risk.summary} ${rightsSummary}`
+    );
+    utterance.lang = speechLang || 'hi-IN';
+    utterance.rate = 0.95;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const canSpeak =
+    typeof window !== 'undefined' && Boolean(window.speechSynthesis);
+
   return (
     <section
       id="legal-output-section"
       className="space-y-5 rounded-2xl border-2 border-[#1E3A8A]/20 bg-white p-5 shadow-md sm:p-6 print-only-card"
     >
-      <div className="border-b border-slate-200 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <h2 className="text-xl font-extrabold text-[#1E3A8A] sm:text-2xl">
           {t.outputHeading}
         </h2>
+        <div className="no-print flex items-center gap-2">
+          {canSpeak && (
+            <button
+              type="button"
+              onClick={handleToggleSpeech}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold transition-colors cursor-pointer ${
+                isSpeaking
+                  ? 'bg-red-600 text-white'
+                  : 'bg-blue-50 text-[#1E3A8A] hover:bg-blue-100'
+              }`}
+            >
+              {isSpeaking ? (
+                <>
+                  <Square className="h-4 w-4" />
+                  <span>{t.stopListenBtn}</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-4 w-4" />
+                  <span>{t.listenBtn}</span>
+                </>
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onSaveCase}
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold transition-colors cursor-pointer ${
+              isSaved
+                ? 'bg-emerald-100 text-[#059669]'
+                : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+            }`}
+          >
+            <BookmarkCheck className="h-4 w-4" />
+            <span>{isSaved ? t.savedCaseBtn : t.saveCaseBtn}</span>
+          </button>
+        </div>
       </div>
 
       {/* Section 1: Case Category */}
@@ -62,6 +146,40 @@ export default function LegalOutput({ t, analysis }) {
         <p className="mt-1.5 text-lg font-bold text-slate-900">
           {analysis.categoryLabel}
         </p>
+      </div>
+
+      {/* Urgency Triage & Golden Hour Action Plan */}
+      <div className="no-print rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <Activity className="h-4 w-4 text-red-600" />
+            <span>{t.triageTitle}</span>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold ${analysis.risk.badgeColor}`}
+          >
+            {analysis.risk.level} ({analysis.risk.score}/100)
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div
+            style={{ width: `${analysis.risk.score}%` }}
+            className="h-full rounded-full bg-gradient-to-r from-amber-500 to-red-600"
+          />
+        </div>
+        <p className="text-sm font-medium text-slate-700">
+          {analysis.risk.summary}
+        </p>
+        <ul className="space-y-1.5 text-sm text-slate-700">
+          {analysis.risk.timeline.map((step, i) => (
+            <li key={i} className="flex items-start gap-2">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-xs font-bold text-white">
+                {i + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Section 2: Your 3 Key Legal Rights */}
@@ -94,6 +212,37 @@ export default function LegalOutput({ t, analysis }) {
         </div>
       </div>
 
+      {/* Interactive Evidence Checklist */}
+      <div className="no-print rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
+          <CheckSquare className="h-4 w-4 text-[#059669]" />
+          <span>{t.evidenceTitle}</span>
+        </div>
+        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {analysis.evidenceOptions.map((item) => {
+            const checked = selectedEvidence.includes(item);
+            return (
+              <label
+                key={item}
+                className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border p-2.5 text-sm font-medium cursor-pointer transition-colors ${
+                  checked
+                    ? 'border-[#059669] bg-emerald-50 text-slate-900'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => onToggleEvidence(item)}
+                  className="h-4 w-4 accent-[#059669]"
+                />
+                <span>{item}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Section 3: Ready-to-Submit Formal Complaint Letter */}
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-base font-bold text-[#1E3A8A]">
@@ -105,7 +254,6 @@ export default function LegalOutput({ t, analysis }) {
           {analysis.draft}
         </pre>
 
-        {/* Action Buttons: Copy, WhatsApp Share, Print / Save PDF */}
         <div className="no-print grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3">
           <button
             type="button"
@@ -145,7 +293,6 @@ export default function LegalOutput({ t, analysis }) {
         </div>
       </div>
 
-      {/* Emergency Helplines Quick Strip */}
       <div className="no-print flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A8A]" />
         <p>
