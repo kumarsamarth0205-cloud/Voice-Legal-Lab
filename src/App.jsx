@@ -53,8 +53,11 @@ export default function App() {
     isListening,
     elapsedSeconds,
     error: speechError,
+    captureMode,
+    audioUrl,
     start,
     stop,
+    clearAudio,
     clearError,
   } = useSpeechRecognition({
     lang: activeLangObj.speechLang,
@@ -102,6 +105,7 @@ export default function App() {
 
   const handleClear = () => {
     if (isListening) stop();
+    clearAudio();
     setTranscript('');
     setAnswers({});
     setSelectedEvidence([]);
@@ -258,6 +262,8 @@ export default function App() {
           isListening={isListening}
           elapsedSeconds={elapsedSeconds}
           speechError={speechError}
+          captureMode={captureMode}
+          audioUrl={audioUrl}
           onToggleMic={handleToggleMic}
           onSelectDemo={handleSelectDemo}
           onClear={handleClear}

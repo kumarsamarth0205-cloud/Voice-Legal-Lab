@@ -1,4 +1,4 @@
-import { Mic, MicOff, Trash2, Sparkles, AlertCircle } from 'lucide-react';
+import { Mic, MicOff, Trash2, Sparkles, AlertCircle, Volume2 } from 'lucide-react';
 import { formatTimer } from '../hooks/useSpeechRecognition';
 
 const WAVE_BARS = [0.4, 0.75, 1, 0.65, 0.9, 0.5, 0.85, 0.6, 0.95, 0.45];
@@ -10,13 +10,14 @@ export default function VoiceIntake({
   isListening,
   elapsedSeconds,
   speechError,
+  captureMode,
+  audioUrl,
   onToggleMic,
   onSelectDemo,
   onClear,
 }) {
   return (
     <section className="no-print rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      {/* Greeting & Prompt */}
       <div className="text-center">
         <h2 className="text-2xl font-extrabold text-[#1E3A8A] sm:text-3xl">
           {t.intakeHeading}
@@ -27,7 +28,6 @@ export default function VoiceIntake({
         <p className="mt-1 text-sm text-slate-500">{t.intakeHelper}</p>
       </div>
 
-      {/* Center Circular Microphone Button (>= 120px) */}
       <div className="mt-6 flex flex-col items-center">
         <div className="relative flex items-center justify-center">
           {isListening && (
@@ -57,7 +57,6 @@ export default function VoiceIntake({
           </button>
         </div>
 
-        {/* Status, Live Timer & Audio Waveform Bars */}
         <div className="mt-4 flex min-h-[44px] flex-col items-center justify-center">
           {isListening ? (
             <div className="flex flex-col items-center gap-2">
@@ -68,10 +67,7 @@ export default function VoiceIntake({
                   {formatTimer(elapsedSeconds)}
                 </span>
               </div>
-              <div
-                className="flex h-7 items-center gap-1"
-                aria-hidden="true"
-              >
+              <div className="flex h-7 items-center gap-1" aria-hidden="true">
                 {WAVE_BARS.map((height, idx) => (
                   <span
                     key={idx}
@@ -83,6 +79,11 @@ export default function VoiceIntake({
                   />
                 ))}
               </div>
+              {captureMode !== 'speech' && (
+                <p className="text-xs font-medium text-slate-600">
+                  Recording voice note... (Live text works in Chrome/Edge; you can also type or pick a demo below)
+                </p>
+              )}
             </div>
           ) : (
             <p className="text-base font-semibold text-slate-600">
@@ -91,20 +92,24 @@ export default function VoiceIntake({
           )}
         </div>
 
-        {/* Speech Error / Unsupported Banner */}
-        {speechError && (
+        {audioUrl && !isListening && (
+          <div className="mt-3 flex w-full flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#059669]">
+              <Volume2 className="h-4 w-4" />
+              <span>Voice Note Recorded — Play Back:</span>
+            </div>
+            <audio controls src={audioUrl} className="w-full h-10" />
+          </div>
+        )}
+
+        {speechError === 'not-allowed' && (
           <div className="mt-3 flex w-full items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-            <span>
-              {speechError === 'not-allowed'
-                ? t.micDenied
-                : t.speechUnsupported}
-            </span>
+            <span>{t.micDenied}</span>
           </div>
         )}
       </div>
 
-      {/* Editable Live Transcript Box */}
       <div className="mt-5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <label
@@ -134,7 +139,6 @@ export default function VoiceIntake({
         />
       </div>
 
-      {/* 3 Demo Chips */}
       <div className="mt-5">
         <div className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-slate-700">
           <Sparkles className="h-4 w-4 text-[#059669]" aria-hidden="true" />
