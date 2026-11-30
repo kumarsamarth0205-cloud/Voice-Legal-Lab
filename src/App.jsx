@@ -138,16 +138,24 @@ export default function App() {
   };
 
   const handleGenerate = async () => {
-    if (!transcript.trim()) {
+    const effectiveTranscript =
+      transcript.trim() ||
+      (audioUrl
+        ? 'Voice note recorded by citizen. Please review audio & follow-up details for legal rights and complaint draft.'
+        : '');
+    if (!effectiveTranscript) {
       setShowEmptyWarning(true);
       return;
+    }
+    if (!transcript.trim() && audioUrl) {
+      setTranscript(effectiveTranscript);
     }
     setShowEmptyWarning(false);
     setIsCurrentSaved(false);
     setIsGenerating(true);
     try {
       const result = await analyzeWithBedrockOrFallback({
-        transcript,
+        transcript: effectiveTranscript,
         answers,
         language,
         user,
@@ -252,7 +260,7 @@ export default function App() {
     }
   };
 
-  const hasInput = transcript.trim().length > 0;
+  const hasInput = transcript.trim().length > 0 || Boolean(audioUrl);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">

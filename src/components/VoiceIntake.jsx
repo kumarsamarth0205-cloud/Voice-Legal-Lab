@@ -80,8 +80,8 @@ export default function VoiceIntake({
                 ))}
               </div>
               {captureMode !== 'speech' && (
-                <p className="text-xs font-medium text-slate-600">
-                  Recording voice note... (Live text works in Chrome/Edge; you can also type or pick a demo below)
+                <p className="text-xs font-medium text-slate-600 text-center">
+                  आवाज़ रिकॉर्ड हो रही है... बोलने के बाद लाल <strong>STOP</strong> बटन दबाएँ
                 </p>
               )}
             </div>
@@ -93,12 +93,31 @@ export default function VoiceIntake({
         </div>
 
         {audioUrl && !isListening && (
-          <div className="mt-3 flex w-full flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <div className="mt-3 flex w-full flex-col gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
             <div className="flex items-center gap-2 text-sm font-bold text-[#059669]">
-              <Volume2 className="h-4 w-4" />
-              <span>Voice Note Recorded — Play Back:</span>
+              <Volume2 className="h-4 w-4 shrink-0" />
+              <span>आपकी आवाज़ रिकॉर्ड हो गई! (Voice Note Recorded)</span>
             </div>
             <audio controls src={audioUrl} className="w-full h-10" />
+            {!transcript.trim() && (
+              <div className="rounded-lg bg-white/90 p-2.5 text-xs text-slate-700 border border-emerald-200">
+                <p className="font-semibold text-slate-800">
+                  अगला कदम (Next Step): इस ब्राउज़र में लाइव हिंदी टेक्स्ट अपने आप नहीं बनता। कृपया नीचे अपनी समस्या का विषय चुनें या बॉक्स में टाइप करें:
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {t.chips.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => onSelectDemo(chip.id)}
+                      className="rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-blue-900 cursor-pointer"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
