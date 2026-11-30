@@ -13,6 +13,8 @@ import {
   Square,
   BookmarkCheck,
   CheckSquare,
+  ThumbsUp,
+  Ban,
 } from 'lucide-react';
 import { synthesizeWithPollyOrNull } from '../services/awsAiService';
 
@@ -27,9 +29,11 @@ export default function LegalOutput({
 }) {
   const [copied, setCopied] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [doneSteps, setDoneSteps] = useState([]);
   const pollyAudioRef = useRef(null);
 
   useEffect(() => {
+    setDoneSteps([]);
     return () => {
       if (pollyAudioRef.current) {
         pollyAudioRef.current.pause();
@@ -206,17 +210,83 @@ export default function LegalOutput({
         <p className="text-sm font-medium text-slate-700">
           {analysis.risk.summary}
         </p>
-        <ul className="space-y-1.5 text-sm text-slate-700">
-          {analysis.risk.timeline.map((step, i) => (
-            <li key={i} className="flex items-start gap-2">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-xs font-bold text-white">
-                {i + 1}
-              </span>
-              <span>{step}</span>
-            </li>
-          ))}
+        <ul className="space-y-2 text-sm text-slate-700">
+          {analysis.risk.timeline.map((step, i) => {
+            const isDone = doneSteps.includes(i);
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDoneSteps((prev) =>
+                      prev.includes(i)
+                        ? prev.filter((x) => x !== i)
+                        : [...prev, i]
+                    )
+                  }
+                  className={`flex w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
+                    isDone
+                      ? 'border-emerald-300 bg-emerald-50 text-slate-500 line-through'
+                      : 'border-slate-200 bg-white text-slate-800 hover:bg-blue-50/50'
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
+                      isDone ? 'bg-[#059669]' : 'bg-[#1E3A8A]'
+                    }`}
+                  >
+                    {isDone ? '✓' : i + 1}
+                  </span>
+                  <span className="flex-1">{step}</span>
+                  <span
+                    className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-bold ${
+                      isDone
+                        ? 'bg-emerald-100 text-[#059669]'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {isDone ? 'OK ✓' : 'Mark OK'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
+
+      {/* Do's and Don'ts Card */}
+      {analysis.dosAndDonts && (
+        <div className="no-print grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#059669]">
+              <ThumbsUp className="h-4 w-4" />
+              <span>क्या करें (Do&apos;s)</span>
+            </div>
+            <ul className="mt-2 space-y-1.5 text-sm text-slate-800">
+              {analysis.dosAndDonts.dos.map((d, idx) => (
+                <li key={idx} className="flex items-start gap-1.5">
+                  <span className="font-bold text-[#059669]">✓</span>
+                  <span>{d}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-xl border border-red-200 bg-red-50/60 p-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-red-700">
+              <Ban className="h-4 w-4" />
+              <span>क्या न करें (Don&apos;ts)</span>
+            </div>
+            <ul className="mt-2 space-y-1.5 text-sm text-slate-800">
+              {analysis.dosAndDonts.donts.map((d, idx) => (
+                <li key={idx} className="flex items-start gap-1.5">
+                  <span className="font-bold text-red-600">✕</span>
+                  <span>{d}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       {/* Section 2: Your 3 Key Legal Rights */}
       <div className="space-y-3">

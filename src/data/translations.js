@@ -28,6 +28,7 @@ const BASE_HI = {
     { id: 'upi_fraud', label: 'ऑनलाइन UPI फ्रॉड' },
     { id: 'police_refusal', label: 'UPI फ्रॉड - पुलिस FIR नहीं लिख रही' },
     { id: 'consumer_dispute', label: 'खराब सामान और रिफंड नहीं मिल रहा' },
+    { id: 'theft_crime', label: 'मेरा सामान / फोन / बाइक चोरी हो गई' },
   ],
   followUpTitle: 'सही शिकायत पत्र बनाने के लिए कुछ ज़रूरी जानकारी:',
   followUpSubtitle: 'बोलकर (मिनी Mic) या टाइप करके जवाब दें (जो पता न हो उसे खाली छोड़ सकते हैं)',
@@ -74,6 +75,7 @@ const BASE_EN = {
     { id: 'upi_fraud', label: 'Online UPI Fraud' },
     { id: 'police_refusal', label: 'UPI Fraud & Police Refusing FIR' },
     { id: 'consumer_dispute', label: 'Defective Product & No Refund' },
+    { id: 'theft_crime', label: 'Theft / Stolen Phone or Bike' },
   ],
   followUpTitle: 'Quick Details for a Stronger Complaint:',
   followUpSubtitle: 'Answer by typing or tapping the mini mic next to any question',
@@ -241,6 +243,8 @@ export const DEMO_STORIES = {
       'दो दिन पहले मेरे साथ 24,000 रुपये का ऑनलाइन UPI फ्रॉड हुआ। मैं अपने नजदीकी थाने में रिपोर्ट लिखवाने गया, लेकिन पुलिस वाले कह रहे हैं कि यह मामला दूसरे इलाके का है और साइबर सेल जाओ, हम FIR नहीं लिखेंगे।',
     consumer_dispute:
       'मैंने पिछले हफ्ते एक दुकान से 14,000 रुपये का नया स्मार्टफोन खरीदा था। घर लाने के दो दिन बाद ही उसकी स्क्रीन बंद हो गई और फोन गर्म होकर बंद हो जाता है। दुकानदार अब न तो फोन बदल रहा है और न ही पैसे वापस कर रहा है।',
+    theft_crime:
+      'आज सुबह बाजार से मेरी मोटरसाइकिल और जेब से 22,000 रुपये का मोबाइल फोन चोरी हो गया है। पास की दुकान में CCTV कैमरा लगा हुआ है। मुझे तुरंत पुलिस में चोरी की FIR लिखवानी है।',
   },
   en: {
     upi_fraud:
@@ -249,6 +253,8 @@ export const DEMO_STORIES = {
       'Two days ago I lost 24,000 rupees in an online UPI scam. When I went to my local police station to file an FIR, the officer refused to register my complaint, saying it falls under another jurisdiction and told me to go somewhere else.',
     consumer_dispute:
       'Last week I bought a new smartphone for 14,000 rupees from a local electronics shop with a valid GST bill. Within two days the screen stopped working and it overheats. Now the shopkeeper is refusing both a replacement and a refund.',
+    theft_crime:
+      'Today morning my motorcycle and mobile phone worth 22,000 rupees were stolen from the main market. There is a CCTV camera at a nearby shop. I need to file a theft FIR immediately.',
   },
   hinglish: {
     upi_fraud:
